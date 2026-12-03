@@ -1,0 +1,23 @@
+/.venv/
+__pycache__/
+*.py[cod]
+/build/
+/dist/
+*.egg-info/
+
+# Local application records, exports, and credentials
+/data/
+/backups/
+/instance/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.eml
+credentials.json
+client_secret*.json
+token.json
