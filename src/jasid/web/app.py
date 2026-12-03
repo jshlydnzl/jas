@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Path as PathParam, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
@@ -14,12 +14,15 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from jasid.applications.forms import LIMITS, STATUS_OPTIONS, validate
 from jasid.storage.applications import ApplicationStore
+from jasid.web.api import application_key, create_router
+from jasid.web.frontend import serve_frontend
 
 templates = Jinja2Templates(directory=Path(__file__).with_name("templates"))
-application_key = PathParam(ge=1, le=2**63 - 1)
 
 
-def create_app(database_path: Path | None = None) -> FastAPI:
+def create_app(
+    database_path: Path | None = None, *, frontend_dir: Path | None = None
+) -> FastAPI:
     if database_path is None:
         configured_path = os.environ.get("JASID_DB_PATH")
         database_path = (
@@ -39,6 +42,9 @@ def create_app(database_path: Path | None = None) -> FastAPI:
         title="JASID", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.include_router(create_router(store, form_token))
+    if serve_frontend(app, frontend_dir):
+        return app
 
     def render(request: Request, name: str, *, status_code: int = 200, **context):
         return templates.TemplateResponse(
@@ -116,4 +122,4 @@ def create_app(database_path: Path | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(frontend_dir=Path(__file__).resolve().parents[3] / "frontend" / "dist")

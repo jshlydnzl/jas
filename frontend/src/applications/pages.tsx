@@ -1,0 +1,161 @@
+import {
+  Form, Link, data, redirect, useActionData, useLoaderData, useNavigation,
+  type ActionFunctionArgs, type LoaderFunctionArgs,
+} from 'react-router'
+import {
+  ApiError, fields, find, formConfig, save, search,
+  type ApplicationInput, type Field,
+} from './api'
+
+export async function loadList({ request }: LoaderFunctionArgs) {
+  const query = new URL(request.url).searchParams.get('q')?.trim() ?? ''
+  return { query, records: await search(query, request.signal) }
+}
+
+export function loadDetail({ params, request }: LoaderFunctionArgs) {
+  return find(params.id ?? '', request.signal)
+}
+
+export async function loadForm({ params, request }: LoaderFunctionArgs) {
+  const [config, record] = await Promise.all([
+    formConfig(request.signal),
+    params.id ? find(params.id, request.signal) : null,
+  ])
+  return { config, record }
+}
+
+type FieldErrors = Partial<Record<Field, string>>
+
+export async function submitApplication({ request, params }: ActionFunctionArgs) {
+  const form = await request.formData()
+  const values = Object.fromEntries(
+    fields.map(field => [field, String(form.get(field) ?? '')]),
+  ) as ApplicationInput
+  try {
+    const saved = await save(values, String(form.get('form_token') ?? ''), params.id)
+    return redirect(`/applications/${saved.id}`)
+  } catch (error) {
+    const errors: FieldErrors = {}
+    if (error instanceof ApiError && error.status === 422 && error.detail && typeof error.detail === 'object') {
+      const detail = error.detail as Record<string, unknown>
+      for (const field of fields) {
+        const message = detail[field]
+        if (typeof message === 'string') errors[field] = message
+      }
+    }
+    return data({
+      errors,
+      message: Object.keys(errors).length
+        ? 'Fix the marked fields and save again.'
+        : error instanceof ApiError ? error.message : 'Could not reach JASID. Try saving again.',
+    }, { status: error instanceof ApiError ? error.status : 503 })
+  }
+}
+
+export function Applications() {
+  const { query, records } = useLoaderData<typeof loadList>()
+  return <>
+    <h1>Applications</h1>
+    <Form method="get" action="/" key={query}>
+      <label htmlFor="query">Search by company or role</label>
+      <div className="search">
+        <input id="query" name="q" type="search" defaultValue={query} />
+        <button type="submit">Search</button>
+      </div>
+    </Form>
+    {records.length ? <ul className="records">
+      {records.map(record => <li key={record.id}>
+        <Link to={`/applications/${record.id}`}><strong>{record.company}</strong> — {record.role}</Link>
+        <div>{record.status} · <time dateTime={record.applied_on}>{record.applied_on}</time></div>
+      </li>)}
+    </ul> : query
+      ? <p>No applications match “{query}”. <Link to="/">Clear search</Link></p>
+      : <p>No applications yet. <Link to="/applications/new">Add your first application</Link> to save a listing.</p>}
+  </>
+}
+
+export function ApplicationDetail() {
+  const record = useLoaderData<typeof loadDetail>()
+  return <>
+    <h1>{record.company} — {record.role}</h1>
+    <p><Link to={`/applications/${record.id}/edit`}>Edit application</Link></p>
+    <dl>
+      <dt>Date applied</dt>
+      <dd><time dateTime={record.applied_on}>{record.applied_on}</time></dd>
+      <dt>Status</dt>
+      <dd>{record.status}</dd>
+      {record.posting_url && <>
+        <dt>Listing link</dt>
+        <dd><a href={record.posting_url} rel="noreferrer">Open original listing</a></dd>
+      </>}
+    </dl>
+    <h2>Original job ad</h2>
+    {record.job_ad ? <div className="verbatim">{record.job_ad}</div> : <p>No job ad saved.</p>}
+    <h2>Your notes</h2>
+    {record.notes ? <div className="verbatim">{record.notes}</div> : <p>No notes yet.</p>}
+  </>
+}
+
+const primaryFields = [
+  ['company', 'Company', 'text'],
+  ['role', 'Role', 'text'],
+  ['applied_on', 'Date applied', 'date'],
+  ['posting_url', 'Listing link (optional)', 'url'],
+] as const
+
+export function ApplicationForm() {
+  const { config, record } = useLoaderData<typeof loadForm>()
+  const result = useActionData<typeof submitApplication>()
+  const navigation = useNavigation()
+  const saving = navigation.state !== 'idle' && navigation.formMethod?.toLowerCase() === 'post'
+  const title = record ? 'Edit application' : 'Add application'
+  const error = (field: Field) => {
+    const message = result?.errors[field]
+    return message && <span className="error" id={`${field}-error`}>{message}</span>
+  }
+  const attrs = (field: Field, hint?: string) => ({
+    id: field,
+    name: field,
+    'aria-invalid': Boolean(result?.errors[field]) || undefined,
+    'aria-describedby': [hint, result?.errors[field] && `${field}-error`].filter(Boolean).join(' ') || undefined,
+  })
+
+  return <>
+    <h1>{title}</h1>
+    {result && <p className="error" role="alert">{result.message}</p>}
+    <Form method="post" key={record?.id ?? 'new'}>
+      <input type="hidden" name="form_token" value={config.token} />
+      {primaryFields.map(([field, label, type]) => <div className="field" key={field}>
+        <label htmlFor={field}>{label}</label>
+        <input {...attrs(field)} type={type} required={field !== 'posting_url'}
+          maxLength={type === 'date' ? undefined : config.limits[field]}
+          defaultValue={record?.[field] ?? (field === 'applied_on' ? config.today : '')} />
+        {error(field)}
+      </div>)}
+      <div className="field">
+        <label htmlFor="status">Status</label>
+        <select {...attrs('status')} defaultValue={record?.status ?? 'Applied'} required>
+          {config.statuses.map(status => <option key={status}>{status}</option>)}
+        </select>
+        {error('status')}
+      </div>
+      <div className="field">
+        <label htmlFor="job_ad">Original job ad (optional)</label>
+        <span className="hint" id="job-ad-hint">Paste the whole listing, including responsibilities, qualifications, pay, and benefits if listed.</span>
+        <textarea {...attrs('job_ad', 'job-ad-hint')} rows={12} maxLength={config.limits.job_ad}
+          defaultValue={record?.job_ad} />
+        {error('job_ad')}
+      </div>
+      <div className="field">
+        <label htmlFor="notes">Your notes (optional)</label>
+        <textarea {...attrs('notes')} rows={4} maxLength={config.limits.notes}
+          defaultValue={record?.notes} />
+        {error('notes')}
+      </div>
+      <div className="actions">
+        <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save application'}</button>
+        <Link to={record ? `/applications/${record.id}` : '/'}>Cancel</Link>
+      </div>
+    </Form>
+  </>
+}

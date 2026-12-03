@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { max-width: 48rem; margin: auto; padding: 1rem; }
+nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+nav { border-bottom: 1px solid ButtonBorder; padding-bottom: .75rem; }
+nav strong { margin-right: auto; }
+main { padding-bottom: 2rem; }
+a, h1, dd, .verbatim { overflow-wrap: anywhere; }
+label { display: block; font-weight: 600; }
+input, select, textarea, button { font: inherit; padding: .45rem; }
+input:not([type=hidden]), select, textarea { display: block; width: 100%; min-width: 0; }
+textarea { resize: vertical; }
+.search { display: flex; align-items: center; gap: .5rem; }
+.field { margin-bottom: 1rem; }
+.hint, .error { display: block; margin-top: .25rem; }
+.error { font-weight: 600; }
+.records { list-style: none; padding: 0; }
+.records li { padding: .8rem 0; border-bottom: 1px solid ButtonBorder; }
+.verbatim { white-space: pre-wrap; }
+dt { font-weight: 600; }
+dd { margin: 0 0 .75rem; }
