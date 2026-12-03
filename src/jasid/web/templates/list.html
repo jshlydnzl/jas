@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Applications</h1>
+<form method="get" action="/">
+    <label for="query">Search by company or role</label>
+    <div class="search">
+        <input id="query" type="search" name="q" value="{{ query }}">
+        <button type="submit">Search</button>
+    </div>
+</form>
+{% if records %}
+<ul class="records">
+    {% for record in records %}
+    <li>
+        <a href="/applications/{{ record.id }}"><strong>{{ record.company }}</strong> — {{ record.role }}</a>
+        <div>{{ record.status }} · <time datetime="{{ record.applied_on }}">{{ record.applied_on }}</time></div>
+    </li>
+    {% endfor %}
+</ul>
+{% elif query %}
+<p>No applications match “{{ query }}”. <a href="/">Clear search</a></p>
+{% else %}
+<p>No applications yet. <a href="/applications/new">Add your first application</a> to save a listing.</p>
+{% endif %}
+{% endblock %}

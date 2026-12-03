@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ record.company }} — {{ record.role }}{% endblock %}
+{% block content %}
+<h1>{{ record.company }} — {{ record.role }}</h1>
+<p><a href="/applications/{{ record.id }}/edit">Edit application</a></p>
+<dl>
+    <dt>Date applied</dt>
+    <dd><time datetime="{{ record.applied_on }}">{{ record.applied_on }}</time></dd>
+    <dt>Status</dt>
+    <dd>{{ record.status }}</dd>
+    {% if record.posting_url %}
+    <dt>Listing link</dt>
+    <dd><a href="{{ record.posting_url }}" rel="noreferrer">Open original listing</a></dd>
+    {% endif %}
+</dl>
+<h2>Original job ad</h2>
+{% if record.job_ad %}
+<div class="verbatim">{{ record.job_ad }}</div>
+{% else %}
+<p>No job ad saved.</p>
+{% endif %}
+<h2>Your notes</h2>
+{% if record.notes %}
+<div class="verbatim">{{ record.notes }}</div>
+{% else %}
+<p>No notes yet.</p>
+{% endif %}
+{% endblock %}

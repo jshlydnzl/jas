@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set heading = "Edit application" if application_id else "Add application" %}
+{% set target = "/applications/" ~ application_id ~ "/edit" if application_id else "/applications" %}
+{% set cancel = "/applications/" ~ application_id if application_id else "/" %}
+{% block title %}{{ heading }}{% endblock %}
+{% macro error(field) -%}
+    {% if field in errors %}<span class="error" id="{{ field }}-error">{{ errors[field] }}</span>{% endif %}
+{%- endmacro %}
+{% macro attrs(field, hint="") -%}
+    {% if field in errors %}aria-invalid="true"{% endif %}
+    {% if field in errors or hint %}aria-describedby="{{ hint }}{% if hint and field in errors %} {% endif %}{% if field in errors %}{{ field }}-error{% endif %}"{% endif %}
+{%- endmacro %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if errors %}<p class="error" role="alert">Fix the highlighted fields and save again.</p>{% endif %}
+<form method="post" action="{{ target }}">
+    <input type="hidden" name="form_token" value="{{ token }}">
+    {% for field, label, kind in (
+        ("company", "Company", "text"),
+        ("role", "Role", "text"),
+        ("applied_on", "Date applied", "date")
+    ) %}
+    <div class="field">
+        <label for="{{ field }}">{{ label }}</label>
+        <input id="{{ field }}" name="{{ field }}" type="{{ kind }}" value="{{ values.get(field, '') }}"
+               {% if kind == 'text' %}maxlength="{{ limits[field] }}"{% endif %} required {{ attrs(field) }}>
+        {{ error(field) }}
+    </div>
+    {% endfor %}
+    <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" {{ attrs("status") }} required>
+            {% for status in statuses %}
+            <option{% if status == values.get("status") %} selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+        {{ error("status") }}
+    </div>
+    <div class="field">
+        <label for="posting_url">Listing link (optional)</label>
+        <input id="posting_url" name="posting_url" type="url" value="{{ values.get('posting_url', '') }}"
+               maxlength="{{ limits.posting_url }}" {{ attrs("posting_url") }}>
+        {{ error("posting_url") }}
+    </div>
+    <div class="field">
+        <label for="job_ad">Original job ad (optional)</label>
+        <span id="job-ad-hint" class="hint">Paste the whole listing here, including responsibilities, qualifications, pay, and benefits if listed.</span>
+        <textarea id="job_ad" name="job_ad" rows="12" maxlength="{{ limits.job_ad }}"
+                  {{ attrs("job_ad", "job-ad-hint") }}>{{ "\n" }}{{ values.get("job_ad", "") }}</textarea>
+        {{ error("job_ad") }}
+    </div>
+    <div class="field">
+        <label for="notes">Your notes (optional)</label>
+        <textarea id="notes" name="notes" rows="4" maxlength="{{ limits.notes }}"
+                  {{ attrs("notes") }}>{{ "\n" }}{{ values.get("notes", "") }}</textarea>
+        {{ error("notes") }}
+    </div>
+    <div class="actions">
+        <button type="submit">Save application</button>
+        <a href="{{ cancel }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}
