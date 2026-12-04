@@ -3,7 +3,6 @@
 import base64
 import hashlib
 import json
-import os
 import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,6 +10,8 @@ from urllib.parse import urlencode
 
 import httpx2
 import jwt
+
+from jas.config import setting
 
 CALLBACK_PATH = "/api/auth/callback"
 DEFAULT_REDIRECT = f"http://127.0.0.1:8000{CALLBACK_PATH}"
@@ -38,13 +39,13 @@ class GoogleSettings:
 
     @classmethod
     def load(cls, directory: Path) -> "GoogleSettings | None":
-        path = Path(os.getenv("JASID_GOOGLE_CLIENT_FILE") or directory / "google-oauth.json")
-        redirect = os.getenv("JASID_GOOGLE_REDIRECT_URI") or DEFAULT_REDIRECT
+        path = Path(setting("GOOGLE_CLIENT_FILE") or directory / "google-oauth.json")
+        redirect = setting("GOOGLE_REDIRECT_URI") or DEFAULT_REDIRECT
         if redirect not in {DEFAULT_REDIRECT, DEV_REDIRECT}:
             return None
         try:
             web = json.loads(path.expanduser().read_text(encoding="utf-8"))["web"]
-            owner = os.getenv("JASID_GOOGLE_OWNER_EMAIL") or (directory / "owner-email.txt").read_text(encoding="utf-8")
+            owner = setting("GOOGLE_OWNER_EMAIL") or (directory / "owner-email.txt").read_text(encoding="utf-8")
             client_id, secret = web["client_id"], web["client_secret"]
         except (OSError, ValueError, TypeError, KeyError):
             return None

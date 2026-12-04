@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
-from jasid.auth.session import SESSION_COOKIE, Sessions
-from jasid.web.app import create_app
+from jas.auth.session import SESSION_COOKIE, Sessions
+from jas.web.app import create_app
 
 
 JOB_AD = (

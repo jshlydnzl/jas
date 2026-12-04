@@ -13,11 +13,11 @@ import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from jasid.auth.google import CALLBACK_PATH, DEFAULT_REDIRECT, ISSUERS, TOKEN_URL, GoogleSettings, GoogleSignIn
-from jasid.auth.session import SESSION_COOKIE, SESSION_TTL, Sessions
-from jasid.storage.applications import ApplicationStore
-from jasid.web.app import create_app
-from jasid.web.auth import STATE_COOKIE
+from jas.auth.google import CALLBACK_PATH, DEFAULT_REDIRECT, ISSUERS, TOKEN_URL, GoogleSettings, GoogleSignIn
+from jas.auth.session import SESSION_COOKIE, SESSION_TTL, Sessions
+from jas.storage.applications import ApplicationStore
+from jas.web.app import create_app
+from jas.web.auth import STATE_COOKIE
 
 
 class SignInTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class SignInTests(unittest.TestCase):
         ))
         self.app = create_app(self.database, sign_in=self.provider)
         self.client = self.enterContext(TestClient(self.app, base_url="http://127.0.0.1"))
-        self.headers = {"X-JASID-Form-Token": self.client.get("/api/auth").json()["form_token"]}
+        self.headers = {"X-JAS-Form-Token": self.client.get("/api/auth").json()["form_token"]}
 
     def google(self, request):
         self.requests.append(request)
@@ -127,13 +127,13 @@ class SignInTests(unittest.TestCase):
             status = client.get("/api/auth").json()
             self.assertFalse(status["configured"])
             self.assertEqual(client.post(
-                "/api/auth/login", headers={"X-JASID-Form-Token": status["form_token"]},
+                "/api/auth/login", headers={"X-JAS-Form-Token": status["form_token"]},
             ).status_code, 409)
 
     def test_session_expires(self):
         sessions = Sessions()
-        with patch("jasid.auth.session.monotonic", return_value=0):
+        with patch("jas.auth.session.monotonic", return_value=0):
             token = sessions.start(self.owner)
             self.assertEqual(sessions.email(token), self.owner)
-        with patch("jasid.auth.session.monotonic", return_value=SESSION_TTL):
+        with patch("jas.auth.session.monotonic", return_value=SESSION_TTL):
             self.assertIsNone(sessions.email(token))

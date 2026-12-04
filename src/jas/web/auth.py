@@ -8,11 +8,11 @@ from time import monotonic
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from fastapi.responses import RedirectResponse
 
-from jasid.auth.google import CALLBACK_PATH, DEFAULT_REDIRECT, GoogleSignIn, NotWorkspaceOwner, SignInError
-from jasid.auth.session import SESSION_COOKIE, SESSION_TTL, Sessions
-from jasid.web.api import no_cache
+from jas.auth.google import CALLBACK_PATH, DEFAULT_REDIRECT, GoogleSignIn, NotWorkspaceOwner, SignInError
+from jas.auth.session import SESSION_COOKIE, SESSION_TTL, Sessions
+from jas.web.api import no_cache
 
-STATE_COOKIE = "jasid_login_state"
+STATE_COOKIE = "jas_login_state"
 STATE_TTL = 600
 
 
@@ -29,7 +29,7 @@ def create_auth_router(provider: GoogleSignIn | None, sessions: Sessions, form_t
     lock = Lock()
     pending: PendingSignIn | None = None
 
-    def require_token(token: str = Header(default="", alias="X-JASID-Form-Token")):
+    def require_token(token: str = Header(default="", alias="X-JAS-Form-Token")):
         if not secrets.compare_digest(token.encode(), form_token.encode()):
             raise HTTPException(403, "Reload JAS and try again.")
 

@@ -6,8 +6,8 @@ from datetime import date
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 from pydantic import BaseModel
 
-from jasid.applications.forms import LIMITS, STATUS_OPTIONS, validate
-from jasid.storage.applications import ApplicationStore
+from jas.applications.forms import LIMITS, STATUS_OPTIONS, validate
+from jas.storage.applications import ApplicationStore
 
 application_key = Path(ge=1, le=2**63 - 1)
 
@@ -29,7 +29,7 @@ def no_cache(response: Response) -> None:
 def create_router(store: ApplicationStore, form_token: str) -> APIRouter:
     router = APIRouter(prefix="/api", dependencies=[Depends(no_cache)])
 
-    def require_token(token: str = Header(default="", alias="X-JASID-Form-Token")) -> None:
+    def require_token(token: str = Header(default="", alias="X-JAS-Form-Token")) -> None:
         if not secrets.compare_digest(token.encode(), form_token.encode()):
             raise HTTPException(403, "Reload the form before saving.")
 

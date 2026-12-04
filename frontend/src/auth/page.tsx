@@ -39,7 +39,7 @@ async function formRequest(request: Request) {
   const form = await request.formData()
   return {
     method: 'POST',
-    headers: { 'X-JASID-Form-Token': String(form.get('form_token') ?? '') },
+    headers: { 'X-JAS-Form-Token': String(form.get('form_token') ?? '') },
   }
 }
 

@@ -1,4 +1,4 @@
-"""SQLite storage for JASID's local application notebook."""
+"""SQLite storage for JAS's local application notebook."""
 
 import sqlite3
 from contextlib import closing

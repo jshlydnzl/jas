@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
-from jasid.auth.session import SESSION_COOKIE, Sessions
-from jasid.storage.applications import ApplicationStore
-from jasid.web.app import create_app
+from jas.auth.session import SESSION_COOKIE, Sessions
+from jas.storage.applications import ApplicationStore
+from jas.web.app import create_app
 
 
 APPLICATION = {
@@ -54,7 +54,7 @@ class ApplicationApiTests(unittest.TestCase):
         config = self.client.get("/api/form")
         self.assertEqual(config.headers["Cache-Control"], "no-store")
         self.assertIn("Interview", config.json()["statuses"])
-        headers = {"X-JASID-Form-Token": config.json()["token"]}
+        headers = {"X-JAS-Form-Token": config.json()["token"]}
         saved = self.client.put(path, json={**APPLICATION, "status": "Interview"}, headers=headers)
         self.assertEqual(saved.json(), {"id": application_id})
         self.assertEqual(database.get(application_id)["status"], "Interview")
@@ -68,7 +68,7 @@ class ApplicationApiTests(unittest.TestCase):
         invalid = {**APPLICATION, "company": " ", "posting_url": "javascript:bad"}
         self.assertEqual(self.client.post("/api/applications", json=APPLICATION).status_code, 403)
         token = self.client.get("/api/form").json()["token"]
-        headers = {"X-JASID-Form-Token": token}
+        headers = {"X-JAS-Form-Token": token}
         rejected = self.client.post("/api/applications", json=invalid, headers=headers)
         self.assertEqual(rejected.status_code, 422)
         self.assertIn("company", rejected.json()["detail"])

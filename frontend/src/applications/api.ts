@@ -26,6 +26,6 @@ export const formConfig = (signal: AbortSignal) => json<FormConfig>('/form', { s
 export const save = (values: ApplicationInput, token: string, id?: string) =>
   json<{ id: number }>(id ? `/applications/${encodeURIComponent(id)}` : '/applications', {
     method: id ? 'PUT' : 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-JASID-Form-Token': token },
+    headers: { 'Content-Type': 'application/json', 'X-JAS-Form-Token': token },
     body: JSON.stringify(values),
   })

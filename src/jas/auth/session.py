@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic
 
-SESSION_COOKIE = "jasid_session"
+SESSION_COOKIE = "jas_session"
 SESSION_TTL = 12 * 60 * 60
 
 

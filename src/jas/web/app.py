@@ -1,6 +1,5 @@
 """The local-only JAS web interface."""
 
-import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import date
@@ -12,13 +11,14 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from jasid.applications.forms import LIMITS, STATUS_OPTIONS, validate
-from jasid.auth.google import GoogleSettings, GoogleSignIn
-from jasid.auth.session import SESSION_COOKIE, Sessions
-from jasid.storage.applications import ApplicationStore
-from jasid.web.api import application_key, create_router
-from jasid.web.auth import create_auth_router
-from jasid.web.frontend import serve_frontend
+from jas.applications.forms import LIMITS, STATUS_OPTIONS, validate
+from jas.auth.google import GoogleSettings, GoogleSignIn
+from jas.auth.session import SESSION_COOKIE, Sessions
+from jas.config import default_database
+from jas.storage.applications import ApplicationStore
+from jas.web.api import application_key, create_router
+from jas.web.auth import create_auth_router
+from jas.web.frontend import serve_frontend
 
 templates = Jinja2Templates(directory=Path(__file__).with_name("templates"))
 
@@ -28,12 +28,7 @@ def create_app(
     sign_in: GoogleSignIn | None = None, sessions: Sessions | None = None,
 ) -> FastAPI:
     if database_path is None:
-        configured_path = os.environ.get("JASID_DB_PATH")
-        database_path = (
-            Path(configured_path).expanduser()
-            if configured_path
-            else Path.home() / ".jasid" / "applications.sqlite3"
-        )
+        database_path = default_database()
     store = ApplicationStore(database_path)
     if sign_in is None and (settings := GoogleSettings.load(database_path.parent)):
         sign_in = GoogleSignIn(settings)

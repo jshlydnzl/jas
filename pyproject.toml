@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "jasid"
+name = "jas"
 version = "0.1.0"
 description = "A personal job application tracker and job-ad archive"
 readme = "README.md"
@@ -18,4 +18,4 @@ dependencies = [
 ]
 
 [tool.setuptools.package-data]
-"jasid.web" = ["templates/*.html"]
+"jas.web" = ["templates/*.html"]
