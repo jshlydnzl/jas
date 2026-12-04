@@ -131,6 +131,7 @@ const primaryFields = [
   ['company', 'Company', 'text'],
   ['role', 'Role', 'text'],
   ['applied_on', 'Date applied', 'date'],
+  ['status', 'Status', 'select'],
   ['posting_url', 'Listing link (optional)', 'url'],
 ] as const
 
@@ -158,34 +159,33 @@ export function ApplicationForm() {
     {result && <p className="error" role="alert">{result.message}</p>}
     <Form className="panel panel-body record-form" method="post" key={record?.id ?? 'new'}>
       <input type="hidden" name="form_token" value={config.token} />
-      {primaryFields.map(([field, label, type]) => <div className="field" key={field}>
+      {primaryFields.map(([field, label, type]) => <div
+        className={field === 'posting_url' ? 'full-row' : undefined} key={field}
+      >
         <label htmlFor={field}>{label}</label>
-        <input {...attrs(field)} type={type} required={field !== 'posting_url'}
-          maxLength={type === 'date' ? undefined : config.limits[field]}
-          defaultValue={record?.[field] ?? (field === 'applied_on' ? config.today : '')} />
+        {type === 'select'
+          ? <select {...attrs(field)} defaultValue={record?.status ?? 'Applied'} required>
+              {config.statuses.map(status => <option key={status}>{status}</option>)}
+            </select>
+          : <input {...attrs(field)} type={type} required={field !== 'posting_url'}
+              maxLength={type === 'date' ? undefined : config.limits[field]}
+              defaultValue={record?.[field] ?? (field === 'applied_on' ? config.today : '')} />}
         {error(field)}
       </div>)}
-      <div className="field">
-        <label htmlFor="status">Status</label>
-        <select {...attrs('status')} defaultValue={record?.status ?? 'Applied'} required>
-          {config.statuses.map(status => <option key={status}>{status}</option>)}
-        </select>
-        {error('status')}
-      </div>
-      <div className="field">
+      <div className="full-row">
         <label htmlFor="job_ad">Original job ad (optional)</label>
         <span className="hint" id="job-ad-hint">Paste the whole listing, including responsibilities, qualifications, pay, and benefits if listed.</span>
         <textarea {...attrs('job_ad', 'job-ad-hint')} rows={12} maxLength={config.limits.job_ad}
           defaultValue={record?.job_ad} />
         {error('job_ad')}
       </div>
-      <div className="field">
+      <div className="full-row">
         <label htmlFor="notes">Your notes (optional)</label>
         <textarea {...attrs('notes')} rows={4} maxLength={config.limits.notes}
           defaultValue={record?.notes} />
         {error('notes')}
       </div>
-      <div className="actions">
+      <div className="actions full-row">
         <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save application'}</button>
         <Link to={record ? `/applications/${record.id}` : '/'}>Cancel</Link>
       </div>
