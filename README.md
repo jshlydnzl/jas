@@ -1,10 +1,9 @@
-# JASID
-
-**Job Application Synchronization and Intelligence Dashboard**
+# JASID — Job Application Journal
 
 JASID is a personal job application tracker and job-ad archive. Save the company,
 role, and original listing so you can bring up the responsibilities,
 qualifications, pay, and benefits when a recruiter contacts you.
+Applications are entered manually; JASID does not sync with email or job boards.
 
 The interface uses React and TypeScript, built with Vite. The backend is
 Python with FastAPI, and records are stored locally in SQLite.
