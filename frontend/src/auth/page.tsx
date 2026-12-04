@@ -13,7 +13,7 @@ type Session = {
 
 const messages: Record<string, string> = {
   cancelled: 'Sign-in was cancelled. You can try again.',
-  expired: 'This sign-in link has expired. Start again from JASID.',
+  expired: 'This sign-in link has expired. Start again from JAS.',
   failed: 'Google sign-in could not be verified. Try again.',
   'not-owner': 'Choose the Google account configured for this workspace.',
 }
@@ -49,7 +49,7 @@ export async function startLogin({ request }: ActionFunctionArgs) {
     return redirectDocument(authorization_url)
   } catch (error) {
     return data(
-      { error: error instanceof ApiError ? error.message : 'Could not reach JASID. Try again.' },
+      { error: error instanceof ApiError ? error.message : 'Could not reach JAS. Try again.' },
       { status: error instanceof ApiError ? error.status : 503 },
     )
   }
@@ -65,10 +65,10 @@ export function LoginPage() {
   const result = useActionData<typeof startLogin>()
   const busy = useNavigation().state !== 'idle'
   return <main className="login-layout">
-    <section className="login-cover" aria-label="About JASID">
-      <div className="brand"><span className="brand-mark" aria-hidden="true">J</span> JASID</div>
+    <section className="login-cover" aria-label="About JAS">
+      <div className="brand"><span className="brand-mark" aria-hidden="true">J</span> JAS</div>
       <div className="login-cover-copy">
-        <p className="eyebrow">Your job search</p>
+        <p className="eyebrow">Job Application Stash</p>
         <p>Every application.<br />One place.</p>
         <p>Save job ads, keep notes, and find the details when a recruiter calls.</p>
       </div>
@@ -77,8 +77,8 @@ export function LoginPage() {
     <section className="login-panel" aria-labelledby="login-title">
       <div className="login-card">
         <p className="eyebrow">Your workspace</p>
-        <h1 id="login-title">Sign in to JASID</h1>
-        <p>Use your Google account to open your job tracker. JASID does not access your inbox.</p>
+        <h1 id="login-title">Sign in to JAS</h1>
+        <p>Use your Google account to open your job tracker. JAS does not access your inbox.</p>
         {(result?.error || message) && <p className="feedback" role="alert">{result?.error || message}</p>}
         <Form method="post">
           <input type="hidden" name="form_token" value={session.form_token} />
@@ -86,7 +86,7 @@ export function LoginPage() {
             {busy ? 'Opening Google…' : 'Continue with Google'}
           </button>
         </Form>
-        {!session.configured && <p className="setup-note">Google sign-in needs one-time setup. See “Set up Google sign-in” in the JASID README.</p>}
+        {!session.configured && <p className="setup-note">Google sign-in needs one-time setup. See “Set up Google sign-in” in the README.</p>}
       </div>
     </section>
   </main>

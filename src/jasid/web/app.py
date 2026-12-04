@@ -1,4 +1,4 @@
-"""The local-only JASID web interface."""
+"""The local-only JAS web interface."""
 
 import os
 import secrets
@@ -42,7 +42,7 @@ def create_app(
 
     def require_session(session: str = Cookie(default="", alias=SESSION_COOKIE)):
         if sessions.email(session) is None:
-            raise HTTPException(401, "Sign in to open your JASID workspace.")
+            raise HTTPException(401, "Sign in to open your JAS workspace.")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -50,7 +50,7 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="JASID", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+        title="JAS", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.include_router(create_auth_router(sign_in, sessions, form_token))

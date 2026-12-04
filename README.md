@@ -1,9 +1,9 @@
-# JASID — Job Application Journal
+# JAS — Job Application Stash
 
-JASID is a personal job application tracker and job-ad archive. Save the company,
+JAS is a personal job application tracker and job-ad archive. Save the company,
 role, and original listing so you can bring up the responsibilities,
 qualifications, pay, and benefits when a recruiter contacts you.
-Applications are entered manually; JASID does not sync with email or job boards.
+Applications are entered manually; JAS does not sync with email or job boards.
 
 The interface uses React and TypeScript, built with Vite. The backend is
 Python with FastAPI, and records are stored locally in SQLite.
@@ -24,13 +24,13 @@ npm --prefix frontend run build
 On Windows, use `py -3 -m venv .venv` and replace `.venv/bin/python` with
 `.venv\Scripts\python.exe`.
 
-Open [JASID](http://127.0.0.1:8000) and sign in with the configured Google
+Open [JAS](http://127.0.0.1:8000) and sign in with the configured Google
 account. Select **Add application** and paste the original listing into
 **Original job ad**. Search by company or role to reopen it later. Use
 **Edit application** to update the status, your notes, or the ad. You can
 save an application even if you no longer have the listing.
 
-JASID saves records to `~/.jasid/applications.sqlite3` by default. Set
+JAS saves records to `~/.jasid/applications.sqlite3` by default. Set
 `JASID_DB_PATH` to use a different database file. Keep the server bound to
 loopback: it is a single-user local app, not a hosted service. Google
 sign-in requires internet access; tracking works offline during the local
@@ -52,7 +52,7 @@ session. A server restart or session expiry requires signing in again.
    Use the address from the owner file when Google asks you to choose an
    account.
 
-Google is used only to verify your identity. JASID does not request Gmail
+Google is used only to verify your identity. JAS does not request Gmail
 access, read your email, or keep Google tokens. Only the configured owner
 can open the local workspace. Keep backend access logging off so the
 short-lived authorization code in the callback URL isn't logged.

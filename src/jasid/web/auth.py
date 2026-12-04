@@ -31,7 +31,7 @@ def create_auth_router(provider: GoogleSignIn | None, sessions: Sessions, form_t
 
     def require_token(token: str = Header(default="", alias="X-JASID-Form-Token")):
         if not secrets.compare_digest(token.encode(), form_token.encode()):
-            raise HTTPException(403, "Reload JASID and try again.")
+            raise HTTPException(403, "Reload JAS and try again.")
 
     @router.get("")
     def status(session: str = Cookie(default="", alias=SESSION_COOKIE)):

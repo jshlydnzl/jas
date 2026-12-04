@@ -49,7 +49,7 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
       errors,
       message: Object.keys(errors).length
         ? 'Fix the marked fields and save again.'
-        : error instanceof ApiError ? error.message : 'Could not reach JASID. Try saving again.',
+        : error instanceof ApiError ? error.message : 'Could not reach JAS. Try saving again.',
     }, { status: error instanceof ApiError ? error.status : 503 })
   }
 }

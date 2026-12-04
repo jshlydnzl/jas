@@ -19,7 +19,7 @@ function Layout() {
   return <div className="app-shell">
     <a className="skip-link button" href="#workspace-content">Skip to content</a>
     <header className="app-header">
-      <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true">J</span> JASID</Link>
+      <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true">J</span> JAS</Link>
       <Form className="session-controls" method="post" action="/logout">
         <input type="hidden" name="form_token" value={token} />
         <span className="session-email">{email}</span>
@@ -46,7 +46,7 @@ function ErrorPage() {
   if (error instanceof ApiError && error.status === 401) return <Navigate to="/login" replace />
   const message = error instanceof ApiError ? error.message
     : isRouteErrorResponse(error) && error.status === 404 ? 'Page not found.'
-    : 'Could not load this page. Check that JASID is running and try again.'
+    : 'Could not load this page. Check that JAS is running and try again.'
   return <main className="app-main">
     <h1>{message}</h1>
     <Link to="/">Back to applications</Link>
@@ -57,14 +57,14 @@ const router = createBrowserRouter([
   {
     path: '/login', Component: LoginPage, loader: loadLogin, action: startLogin,
     ErrorBoundary: ErrorPage,
-    HydrateFallback: () => <p className="app-main" role="status">Loading JASID…</p>,
+    HydrateFallback: () => <p className="app-main" role="status">Loading JAS…</p>,
   },
   { path: '/logout', action: signOut, ErrorBoundary: ErrorPage },
   {
     Component: Layout,
     loader: loadWorkspace,
     ErrorBoundary: ErrorPage,
-    HydrateFallback: () => <p className="app-main" role="status">Loading JASID…</p>,
+    HydrateFallback: () => <p className="app-main" role="status">Loading JAS…</p>,
     children: [
       { index: true, Component: Applications, loader: loadList },
       { path: 'applications/new', Component: ApplicationForm, loader: loadForm, action: submitApplication },
