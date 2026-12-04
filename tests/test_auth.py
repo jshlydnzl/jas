@@ -74,6 +74,9 @@ class SignInTests(unittest.TestCase):
             self.assertEqual(response.status_code, 401)
             self.assertNotIn("Private", response.text)
         self.assertEqual(self.client.post("/api/applications", json={}, headers=self.headers).status_code, 401)
+        self.assertEqual(self.client.delete(
+            f"/api/applications/{entry}", headers={**self.headers, "If-Match": '"sample"'},
+        ).status_code, 401)
         self.assertEqual(self.client.get("/api/gmail").status_code, 404)
 
     def test_sign_in_checks_pkce_uses_identity_only_and_signs_out(self):

@@ -1,10 +1,10 @@
 import {
-  Form, Link, data, redirect, useActionData, useLoaderData, useNavigation,
+  Form, Link, data, redirect, useActionData, useLoaderData, useNavigation, useOutletContext,
   type ActionFunctionArgs, type LoaderFunctionArgs,
 } from 'react-router'
 import { ApiError } from '../api'
 import {
-  fields, find, formConfig, save, search,
+  fields, find, formConfig, remove, save, search,
   type ApplicationInput, type Field,
 } from './api'
 
@@ -54,6 +54,20 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
   }
 }
 
+export async function deleteApplication({ request, params }: ActionFunctionArgs) {
+  const form = await request.formData()
+  try {
+    await remove(params.id ?? '', String(form.get('form_token') ?? ''), String(form.get('revision') ?? ''))
+    return redirect('/')
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return redirect('/login')
+    return data(
+      { message: error instanceof ApiError ? error.message : 'Could not reach JAS. Check the application list before trying again.' },
+      { status: error instanceof ApiError ? error.status : 503 },
+    )
+  }
+}
+
 export function Applications() {
   const { query, records } = useLoaderData<typeof loadList>()
   return <>
@@ -90,12 +104,27 @@ export function Applications() {
 
 export function ApplicationDetail() {
   const record = useLoaderData<typeof loadDetail>()
+  const token = useOutletContext<string>()
+  const result = useActionData<typeof deleteApplication>()
+  const deleting = useNavigation().state !== 'idle'
   return <>
     <header className="page-heading">
       <div><Link className="eyebrow" to="/">All applications</Link>
         <h1>{record.company} — {record.role}</h1></div>
-      <Link className="button" to={`/applications/${record.id}/edit`}>Edit application</Link>
+      <div className="actions">
+        <Link className="button" to={`/applications/${record.id}/edit`}>Edit application</Link>
+        <Form method="post" onSubmit={event => {
+          if (!window.confirm('Delete this application, including its job ad and notes? This cannot be undone.')) {
+            event.preventDefault()
+          }
+        }}>
+          <input type="hidden" name="form_token" value={token} />
+          <input type="hidden" name="revision" value={record.revision} />
+          <button type="submit" disabled={deleting}>Delete application</button>
+        </Form>
+      </div>
     </header>
+    {result && <p className="feedback" role="alert">{result.message}</p>}
     <div className="workspace-grid">
       <section className="panel" aria-labelledby="ad-title">
         <div className="panel-head"><h2 id="ad-title">Original job ad</h2></div>

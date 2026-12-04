@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 from pydantic import BaseModel
 
 from jas.applications.forms import LIMITS, STATUS_OPTIONS, validate
-from jas.storage.applications import ApplicationStore
+from jas.storage.applications import ApplicationStore, revision
 
 application_key = Path(ge=1, le=2**63 - 1)
 
@@ -31,7 +31,7 @@ def create_router(store: ApplicationStore, form_token: str) -> APIRouter:
 
     def require_token(token: str = Header(default="", alias="X-JAS-Form-Token")) -> None:
         if not secrets.compare_digest(token.encode(), form_token.encode()):
-            raise HTTPException(403, "Reload the form before saving.")
+            raise HTTPException(403, "Reload the page and try again.")
 
     def checked(input_data: ApplicationInput) -> dict[str, str]:
         values, errors = validate(input_data.model_dump())
@@ -57,10 +57,11 @@ def create_router(store: ApplicationStore, form_token: str) -> APIRouter:
         return {"id": store.add(checked(input_data))}
 
     @router.get("/applications/{application_id}")
-    def detail(application_id: int = application_key):
+    def detail(response: Response, application_id: int = application_key):
         row = store.get(application_id)
         if row is None:
             raise HTTPException(404, "Application not found.")
+        response.headers["ETag"] = revision(row)
         return dict(row)
 
     @router.put("/applications/{application_id}", dependencies=[Depends(require_token)])
@@ -68,5 +69,17 @@ def create_router(store: ApplicationStore, form_token: str) -> APIRouter:
         if not store.update(application_id, checked(input_data)):
             raise HTTPException(404, "Application not found.")
         return {"id": application_id}
+
+    @router.delete("/applications/{application_id}", status_code=204, dependencies=[Depends(require_token)])
+    def delete(
+        application_id: int = application_key, expected_revision: str = Header(default="", alias="If-Match"),
+    ):
+        if not expected_revision:
+            raise HTTPException(428, "Reload the application before deleting it.")
+        removed = store.delete(application_id, expected_revision)
+        if removed is None:
+            raise HTTPException(404, "Application not found.")
+        if not removed:
+            raise HTTPException(412, "This application changed. Reload it before deleting.")
 
     return router

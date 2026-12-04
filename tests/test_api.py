@@ -82,3 +82,33 @@ class ApplicationApiTests(unittest.TestCase):
             self.client.get("/api/form", headers={"Host": "external.invalid"}).status_code,
             400,
         )
+
+    def test_deletes_only_the_chosen_application_with_valid_tokens(self):
+        database = ApplicationStore(self.database)
+        first = database.add(APPLICATION)
+        second = database.add({**APPLICATION, "company": "Keep This Co"})
+        path = f"/api/applications/{first}"
+        version = self.client.get(path).headers["ETag"]
+        token = self.client.get("/api/form").json()["token"]
+        self.assertEqual(self.client.delete(path, headers={"If-Match": version}).status_code, 403)
+        self.assertEqual(self.client.delete(path, headers={"X-JAS-Form-Token": token}).status_code, 428)
+        headers = {"X-JAS-Form-Token": token, "If-Match": version}
+        self.assertEqual(self.client.delete(path, headers=headers).status_code, 204)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=headers).status_code, 404)
+        self.assertEqual([row["id"] for row in self.client.get("/api/applications").json()], [second])
+
+    def test_stale_detail_cannot_delete_an_edited_or_replaced_application(self):
+        database = ApplicationStore(self.database)
+        original = database.add(APPLICATION)
+        path = f"/api/applications/{original}"
+        version = self.client.get(path).headers["ETag"]
+        token = self.client.get("/api/form").json()["token"]
+        headers = {"X-JAS-Form-Token": token, "If-Match": version}
+        database.update(original, {**APPLICATION, "notes": "A new note"})
+        self.assertEqual(self.client.delete(path, headers=headers).status_code, 412)
+        current = self.client.get(path).headers["ETag"]
+        self.assertEqual(self.client.delete(path, headers={**headers, "If-Match": current}).status_code, 204)
+        self.assertEqual(database.add({**APPLICATION, "company": "Replacement Co"}), original)
+        self.assertEqual(self.client.delete(path, headers=headers).status_code, 412)
+        self.assertEqual(database.get(original)["company"], "Replacement Co")

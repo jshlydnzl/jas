@@ -1,8 +1,14 @@
 """SQLite storage for JAS's local application notebook."""
 
+import json
 import sqlite3
 from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
+
+
+def revision(row: sqlite3.Row) -> str:
+    return '"' + sha256(json.dumps(tuple(row)).encode()).hexdigest() + '"'
 
 
 class ApplicationStore:
@@ -64,3 +70,16 @@ class ApplicationStore:
                     status = :status, posting_url = :posting_url, job_ad = :job_ad, notes = :notes
                 WHERE id = :id
             """, {**values, "id": application_id}).rowcount == 1
+
+    def delete(self, application_id: int, expected_revision: str) -> bool | None:
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT * FROM applications WHERE id = ?", (application_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            if revision(row) != expected_revision:
+                return False
+            db.execute("DELETE FROM applications WHERE id = ?", (application_id,))
+            return True

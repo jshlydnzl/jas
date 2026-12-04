@@ -8,7 +8,7 @@ import { RouterProvider } from 'react-router/dom'
 import { ApiError } from './api'
 import {
   ApplicationDetail, ApplicationForm, Applications,
-  loadDetail, loadForm, loadList, submitApplication,
+  deleteApplication, loadDetail, loadForm, loadList, submitApplication,
 } from './applications/pages'
 import { LoginPage, loadLogin, loadWorkspace, signOut, startLogin } from './auth/page'
 import './styles.css'
@@ -37,7 +37,7 @@ function Layout() {
         New application
       </Link>
     </nav>
-    <main className="app-main" id="workspace-content" tabIndex={-1}><Outlet /></main>
+    <main className="app-main" id="workspace-content" tabIndex={-1}><Outlet context={token} /></main>
   </div>
 }
 
@@ -68,7 +68,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, Component: Applications, loader: loadList },
       { path: 'applications/new', Component: ApplicationForm, loader: loadForm, action: submitApplication },
-      { path: 'applications/:id', Component: ApplicationDetail, loader: loadDetail },
+      { path: 'applications/:id', Component: ApplicationDetail, loader: loadDetail, action: deleteApplication },
       { path: 'applications/:id/edit', Component: ApplicationForm, loader: loadForm, action: submitApplication },
     ],
   },

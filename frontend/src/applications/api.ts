@@ -1,4 +1,4 @@
-import { json } from '../api'
+import { apiRequest, json } from '../api'
 
 export const fields = [
   'company', 'role', 'applied_on', 'status', 'posting_url', 'job_ad', 'notes',
@@ -18,8 +18,17 @@ export type FormConfig = {
 export const search = (query: string, signal: AbortSignal) =>
   json<ApplicationSummary[]>(`/applications?${new URLSearchParams({ q: query })}`, { signal })
 
-export const find = (id: string, signal: AbortSignal) =>
-  json<ApplicationRecord>(`/applications/${encodeURIComponent(id)}`, { signal })
+export async function find(id: string, signal: AbortSignal) {
+  const response = await apiRequest(`/applications/${encodeURIComponent(id)}`, { signal })
+  const record: ApplicationRecord = await response.json()
+  return { ...record, revision: response.headers.get('ETag') ?? '' }
+}
+
+export const remove = (id: string, token: string, revision: string) =>
+  apiRequest(`/applications/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { 'If-Match': revision, 'X-JAS-Form-Token': token },
+  })
 
 export const formConfig = (signal: AbortSignal) => json<FormConfig>('/form', { signal })
 
