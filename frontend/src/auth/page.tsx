@@ -13,7 +13,7 @@ type Session = {
 
 const messages: Record<string, string> = {
   cancelled: 'Sign-in was cancelled. You can try again.',
-  expired: 'This sign-in link has expired. Start again from JAS.',
+  expired: 'This sign-in attempt is no longer valid. Click Continue with Google again in this browser.',
   failed: 'Google sign-in could not be verified. Try again.',
   'not-owner': 'Choose the Google account configured for this workspace.',
 }
@@ -23,9 +23,15 @@ function getSession(signal: AbortSignal) {
 }
 
 export async function loadLogin({ request }: LoaderFunctionArgs) {
+  const url = new URL(request.url)
+  // The browser's sign-in cookie and the Google callback must use the same host.
+  if (url.hostname === 'localhost') {
+    url.hostname = '127.0.0.1'
+    throw redirectDocument(url.href)
+  }
   const session = await getSession(request.signal)
   if (session.email) throw redirect('/')
-  const result = new URL(request.url).searchParams.get('result') ?? ''
+  const result = url.searchParams.get('result') ?? ''
   return { session, message: Object.hasOwn(messages, result) ? messages[result] : '' }
 }
 
