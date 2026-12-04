@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
+from jasid.auth.session import SESSION_COOKIE, Sessions
 from jasid.web.app import create_app
 
 
@@ -25,7 +26,10 @@ class ManualApplicationTests(unittest.TestCase):
         self.client = self.enterContext(self.new_client())
 
     def new_client(self):
-        return TestClient(create_app(self.database), base_url="http://127.0.0.1")
+        sessions = Sessions()
+        client = TestClient(create_app(self.database, sessions=sessions), base_url="http://127.0.0.1")
+        client.cookies.set(SESSION_COOKIE, sessions.start("owner@example.invalid"))
+        return client
 
     def token(self, path="/applications/new"):
         response = self.client.get(path)

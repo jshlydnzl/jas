@@ -18,6 +18,6 @@ def serve_frontend(app: FastAPI, directory: Path | None) -> bool:
         )
 
     app.mount("/assets", StaticFiles(directory=directory / "assets"), name="assets")
-    for route in ("/", "/applications/new", "/applications/{id}", "/applications/{id}/edit"):
+    for route in ("/", "/login", "/applications/new", "/applications/{id}", "/applications/{id}/edit"):
         app.add_api_route(route, shell, methods=["GET"], include_in_schema=False)
     return True

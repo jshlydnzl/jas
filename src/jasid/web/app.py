@@ -6,22 +6,26 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from jasid.applications.forms import LIMITS, STATUS_OPTIONS, validate
+from jasid.auth.google import GoogleSettings, GoogleSignIn
+from jasid.auth.session import SESSION_COOKIE, Sessions
 from jasid.storage.applications import ApplicationStore
 from jasid.web.api import application_key, create_router
+from jasid.web.auth import create_auth_router
 from jasid.web.frontend import serve_frontend
 
 templates = Jinja2Templates(directory=Path(__file__).with_name("templates"))
 
 
 def create_app(
-    database_path: Path | None = None, *, frontend_dir: Path | None = None
+    database_path: Path | None = None, *, frontend_dir: Path | None = None,
+    sign_in: GoogleSignIn | None = None, sessions: Sessions | None = None,
 ) -> FastAPI:
     if database_path is None:
         configured_path = os.environ.get("JASID_DB_PATH")
@@ -31,7 +35,14 @@ def create_app(
             else Path.home() / ".jasid" / "applications.sqlite3"
         )
     store = ApplicationStore(database_path)
+    if sign_in is None and (settings := GoogleSettings.load(database_path.parent)):
+        sign_in = GoogleSignIn(settings)
+    sessions = sessions if sessions is not None else Sessions()
     form_token = secrets.token_urlsafe(32)
+
+    def require_session(session: str = Cookie(default="", alias=SESSION_COOKIE)):
+        if sessions.email(session) is None:
+            raise HTTPException(401, "Sign in to open your JASID workspace.")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -42,9 +53,11 @@ def create_app(
         title="JASID", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
-    app.include_router(create_router(store, form_token))
+    app.include_router(create_auth_router(sign_in, sessions, form_token))
+    app.include_router(create_router(store, form_token), dependencies=[Depends(require_session)])
     if serve_frontend(app, frontend_dir):
         return app
+    html = APIRouter(dependencies=[Depends(require_session)])
 
     def render(request: Request, name: str, *, status_code: int = 200, **context):
         return templates.TemplateResponse(
@@ -94,31 +107,32 @@ def create_app(
             raise HTTPException(404, "Application not found.")
         return RedirectResponse(f"/applications/{application_id}", status_code=303)
 
-    @app.get("/", response_class=HTMLResponse)
+    @html.get("/", response_class=HTMLResponse)
     def index(request: Request, q: str = ""):
         query = q.strip()
         return render(request, "list", records=store.search(query), query=query)
 
-    @app.get("/applications/new", response_class=HTMLResponse)
+    @html.get("/applications/new", response_class=HTMLResponse)
     def new_application(request: Request):
         return form_page(request, {"applied_on": date.today().isoformat(), "status": "Applied"})
 
-    @app.post("/applications", response_class=HTMLResponse)
+    @html.post("/applications", response_class=HTMLResponse)
     async def add_application(request: Request):
         return await save(request)
 
-    @app.get("/applications/{application_id}", response_class=HTMLResponse)
+    @html.get("/applications/{application_id}", response_class=HTMLResponse)
     def application_detail(request: Request, application_id: int = application_key):
         return render(request, "detail", record=get_application(application_id))
 
-    @app.get("/applications/{application_id}/edit", response_class=HTMLResponse)
+    @html.get("/applications/{application_id}/edit", response_class=HTMLResponse)
     def edit_application(request: Request, application_id: int = application_key):
         return form_page(request, dict(get_application(application_id)), application_id)
 
-    @app.post("/applications/{application_id}/edit", response_class=HTMLResponse)
+    @html.post("/applications/{application_id}/edit", response_class=HTMLResponse)
     async def update_application(request: Request, application_id: int = application_key):
         return await save(request, application_id)
 
+    app.include_router(html)
     return app
 
 

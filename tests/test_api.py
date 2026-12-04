@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
+from jasid.auth.session import SESSION_COOKIE, Sessions
 from jasid.storage.applications import ApplicationStore
 from jasid.web.app import create_app
 
@@ -27,13 +28,15 @@ class ApplicationApiTests(unittest.TestCase):
         (self.frontend / "assets").mkdir(parents=True)
         (self.frontend / "index.html").write_text('<div id="root"></div>', encoding="utf-8")
         (self.frontend / "assets" / "app.js").write_text("/* bundled app */", encoding="utf-8")
+        sessions = Sessions()
         self.client = self.enterContext(TestClient(
-            create_app(self.database, frontend_dir=self.frontend),
+            create_app(self.database, frontend_dir=self.frontend, sessions=sessions),
             base_url="http://127.0.0.1",
         ))
+        self.client.cookies.set(SESSION_COOKIE, sessions.start("owner@example.invalid"))
 
     def test_serves_react_shell_assets_and_json_from_one_origin(self):
-        for path in ("/", "/applications/new", "/applications/1", "/applications/1/edit"):
+        for path in ("/", "/login", "/applications/new", "/applications/1", "/applications/1/edit"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200)
             self.assertIn('<div id="root"></div>', response.text)

@@ -2,8 +2,9 @@ import {
   Form, Link, data, redirect, useActionData, useLoaderData, useNavigation,
   type ActionFunctionArgs, type LoaderFunctionArgs,
 } from 'react-router'
+import { ApiError } from '../api'
 import {
-  ApiError, fields, find, formConfig, save, search,
+  fields, find, formConfig, save, search,
   type ApplicationInput, type Field,
 } from './api'
 
@@ -35,6 +36,7 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
     const saved = await save(values, String(form.get('form_token') ?? ''), params.id)
     return redirect(`/applications/${saved.id}`)
   } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return redirect('/login')
     const errors: FieldErrors = {}
     if (error instanceof ApiError && error.status === 422 && error.detail && typeof error.detail === 'object') {
       const detail = error.detail as Record<string, unknown>
@@ -55,44 +57,73 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
 export function Applications() {
   const { query, records } = useLoaderData<typeof loadList>()
   return <>
-    <h1>Applications</h1>
-    <Form method="get" action="/" key={query}>
-      <label htmlFor="query">Search by company or role</label>
-      <div className="search">
-        <input id="query" name="q" type="search" defaultValue={query} />
-        <button type="submit">Search</button>
+    <header className="page-heading">
+      <div><p className="eyebrow">Job tracker</p><h1>Applications</h1>
+        <p>Keep the original job ad handy for your next recruiter call.</p></div>
+      <Link className="button primary" to="/applications/new">Add application</Link>
+    </header>
+    <section className="panel" aria-labelledby="list-title">
+      <div className="panel-head">
+        <h2 id="list-title">{query ? 'Search results' : 'Saved applications'}</h2>
+        <span className="badge">{records.length} {records.length === 1 ? 'application' : 'applications'}</span>
       </div>
-    </Form>
-    {records.length ? <ul className="records">
-      {records.map(record => <li key={record.id}>
-        <Link to={`/applications/${record.id}`}><strong>{record.company}</strong> — {record.role}</Link>
-        <div>{record.status} · <time dateTime={record.applied_on}>{record.applied_on}</time></div>
-      </li>)}
-    </ul> : query
-      ? <p>No applications match “{query}”. <Link to="/">Clear search</Link></p>
-      : <p>No applications yet. <Link to="/applications/new">Add your first application</Link> to save a listing.</p>}
+      <Form className="panel-body" method="get" action="/" key={query}>
+        <label htmlFor="query">Search by company or role</label>
+        <div className="search">
+          <input id="query" name="q" type="search" defaultValue={query} placeholder="Company or job title" />
+          <button type="submit">Search</button>
+        </div>
+      </Form>
+      {records.length ? <ul className="records">
+        {records.map(record => <li key={record.id}>
+          <Link to={`/applications/${record.id}`}><strong>{record.company}</strong> — {record.role}</Link>
+          <time dateTime={record.applied_on}>{record.applied_on}</time>
+          <span className="badge">{record.status}</span>
+        </li>)}
+      </ul> : <div className="empty">
+        {query ? <p>No applications match “{query}”. <Link to="/">Clear search</Link></p>
+          : <p>No applications yet. <Link to="/applications/new">Add your first application</Link> to save a listing.</p>}
+      </div>}
+    </section>
   </>
 }
 
 export function ApplicationDetail() {
   const record = useLoaderData<typeof loadDetail>()
   return <>
-    <h1>{record.company} — {record.role}</h1>
-    <p><Link to={`/applications/${record.id}/edit`}>Edit application</Link></p>
-    <dl>
-      <dt>Date applied</dt>
-      <dd><time dateTime={record.applied_on}>{record.applied_on}</time></dd>
-      <dt>Status</dt>
-      <dd>{record.status}</dd>
-      {record.posting_url && <>
-        <dt>Listing link</dt>
-        <dd><a href={record.posting_url} rel="noreferrer">Open original listing</a></dd>
-      </>}
-    </dl>
-    <h2>Original job ad</h2>
-    {record.job_ad ? <div className="verbatim">{record.job_ad}</div> : <p>No job ad saved.</p>}
-    <h2>Your notes</h2>
-    {record.notes ? <div className="verbatim">{record.notes}</div> : <p>No notes yet.</p>}
+    <header className="page-heading">
+      <div><Link className="eyebrow" to="/">All applications</Link>
+        <h1>{record.company} — {record.role}</h1></div>
+      <Link className="button" to={`/applications/${record.id}/edit`}>Edit application</Link>
+    </header>
+    <div className="workspace-grid">
+      <section className="panel" aria-labelledby="ad-title">
+        <div className="panel-head"><h2 id="ad-title">Original job ad</h2></div>
+        <div className="panel-body">
+          {record.job_ad ? <div className="verbatim">{record.job_ad}</div> : <p>No job ad saved.</p>}
+        </div>
+      </section>
+      <div className="stack">
+        <section className="panel" aria-labelledby="details-title">
+          <div className="panel-head"><h2 id="details-title">Application details</h2></div>
+          <dl className="panel-body">
+            <dt>Date applied</dt>
+            <dd><time dateTime={record.applied_on}>{record.applied_on}</time></dd>
+            <dt>Status</dt><dd>{record.status}</dd>
+            {record.posting_url && <>
+              <dt>Listing link</dt>
+              <dd><a href={record.posting_url} rel="noreferrer">Open original listing</a></dd>
+            </>}
+          </dl>
+        </section>
+        <section className="panel" aria-labelledby="notes-title">
+          <div className="panel-head"><h2 id="notes-title">Your notes</h2></div>
+          <div className="panel-body">
+            {record.notes ? <div className="verbatim">{record.notes}</div> : <p>No notes yet.</p>}
+          </div>
+        </section>
+      </div>
+    </div>
   </>
 }
 
@@ -121,9 +152,11 @@ export function ApplicationForm() {
   })
 
   return <>
-    <h1>{title}</h1>
+    <header className="page-heading">
+      <div><Link className="eyebrow" to="/">All applications</Link><h1>{title}</h1><p>Save the listing and track what happens next.</p></div>
+    </header>
     {result && <p className="error" role="alert">{result.message}</p>}
-    <Form method="post" key={record?.id ?? 'new'}>
+    <Form className="panel panel-body record-form" method="post" key={record?.id ?? 'new'}>
       <input type="hidden" name="form_token" value={config.token} />
       {primaryFields.map(([field, label, type]) => <div className="field" key={field}>
         <label htmlFor={field}>{label}</label>
@@ -153,7 +186,7 @@ export function ApplicationForm() {
         {error('notes')}
       </div>
       <div className="actions">
-        <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save application'}</button>
+        <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save application'}</button>
         <Link to={record ? `/applications/${record.id}` : '/'}>Cancel</Link>
       </div>
     </Form>
