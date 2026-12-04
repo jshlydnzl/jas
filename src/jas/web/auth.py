@@ -95,7 +95,7 @@ def create_auth_router(provider: GoogleSignIn | None, sessions: Sessions, form_t
         except SignInError:
             return redirect("/login?result=failed")
 
-        response = redirect("/")
+        response = redirect("/?notice=signed-in")
         response.set_cookie(
             SESSION_COOKIE, sessions.start(email), max_age=SESSION_TTL, httponly=True,
             samesite="lax",

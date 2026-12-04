@@ -1,8 +1,10 @@
+import { useRef } from 'react'
 import {
   Form, Link, data, redirect, useActionData, useLoaderData, useNavigation, useOutletContext,
   type ActionFunctionArgs, type LoaderFunctionArgs,
 } from 'react-router'
 import { ApiError } from '../api'
+import { withVisiblePending } from '../feedback'
 import {
   fields, find, formConfig, remove, save, search,
   type ApplicationInput, type Field,
@@ -33,8 +35,8 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
     fields.map(field => [field, String(form.get(field) ?? '')]),
   ) as ApplicationInput
   try {
-    const saved = await save(values, String(form.get('form_token') ?? ''), params.id)
-    return redirect(`/applications/${saved.id}`)
+    const saved = await withVisiblePending(() => save(values, String(form.get('form_token') ?? ''), params.id))
+    return redirect(`/applications/${saved.id}?notice=${params.id ? 'updated' : 'added'}`)
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return redirect('/login')
     const errors: FieldErrors = {}
@@ -57,8 +59,10 @@ export async function submitApplication({ request, params }: ActionFunctionArgs)
 export async function deleteApplication({ request, params }: ActionFunctionArgs) {
   const form = await request.formData()
   try {
-    await remove(params.id ?? '', String(form.get('form_token') ?? ''), String(form.get('revision') ?? ''))
-    return redirect('/')
+    await withVisiblePending(() => remove(
+      params.id ?? '', String(form.get('form_token') ?? ''), String(form.get('revision') ?? ''),
+    ))
+    return redirect('/?notice=deleted')
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return redirect('/login')
     return data(
@@ -106,25 +110,35 @@ export function ApplicationDetail() {
   const record = useLoaderData<typeof loadDetail>()
   const token = useOutletContext<string>()
   const result = useActionData<typeof deleteApplication>()
-  const deleting = useNavigation().state !== 'idle'
+  const dialog = useRef<HTMLDialogElement>(null)
+  const navigation = useNavigation()
+  const deleting = navigation.state !== 'idle' && navigation.formData?.has('revision')
   return <>
     <header className="page-heading">
       <div><Link className="eyebrow" to="/">All applications</Link>
         <h1>{record.company} — {record.role}</h1></div>
       <div className="actions">
         <Link className="button" to={`/applications/${record.id}/edit`}>Edit application</Link>
-        <Form method="post" onSubmit={event => {
-          if (!window.confirm('Delete this application, including its job ad and notes? This cannot be undone.')) {
-            event.preventDefault()
-          }
-        }}>
-          <input type="hidden" name="form_token" value={token} />
-          <input type="hidden" name="revision" value={record.revision} />
-          <button type="submit" disabled={deleting}>Delete application</button>
-        </Form>
+        <button type="button" onClick={() => dialog.current?.showModal()}>Delete application</button>
       </div>
     </header>
-    {result && <p className="feedback" role="alert">{result.message}</p>}
+    <dialog className="confirm-dialog" ref={dialog} aria-labelledby="delete-title"
+      aria-describedby="delete-description" onCancel={event => { if (deleting) event.preventDefault() }}>
+      <h2 id="delete-title">Are you sure you want to delete this application?</h2>
+      <p id="delete-description">
+        <strong>{record.company} — {record.role}</strong> and its saved job ad and notes will be
+        removed from JAS. This cannot be undone.
+      </p>
+      {result && !deleting && <p className="feedback" role="alert">{result.message}</p>}
+      <Form method="post" className="actions">
+        <input type="hidden" name="form_token" value={token} />
+        <input type="hidden" name="revision" value={record.revision} />
+        <button type="button" onClick={() => dialog.current?.close()} disabled={deleting} autoFocus>Cancel</button>
+        <button className="primary" type="submit" disabled={deleting} aria-busy={deleting}>
+          {deleting ? 'Deleting…' : 'Delete application'}
+        </button>
+      </Form>
+    </dialog>
     <div className="workspace-grid">
       <section className="panel" aria-labelledby="ad-title">
         <div className="panel-head"><h2 id="ad-title">Original job ad</h2></div>
@@ -215,7 +229,9 @@ export function ApplicationForm() {
         {error('notes')}
       </div>
       <div className="actions full-row">
-        <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save application'}</button>
+        <button className="primary" type="submit" disabled={saving} aria-busy={saving}>
+          {saving ? 'Saving…' : 'Save application'}
+        </button>
         <Link to={record ? `/applications/${record.id}` : '/'}>Cancel</Link>
       </div>
     </Form>

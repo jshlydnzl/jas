@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Form, Link, Navigate, Outlet, createBrowserRouter, isRouteErrorResponse,
-  useLoaderData, useLocation, useRouteError,
+  useLoaderData, useLocation, useNavigation, useRouteError,
 } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { ApiError } from './api'
@@ -11,11 +11,14 @@ import {
   deleteApplication, loadDetail, loadForm, loadList, submitApplication,
 } from './applications/pages'
 import { LoginPage, loadLogin, loadWorkspace, signOut, startLogin } from './auth/page'
+import { SuccessNotice } from './feedback'
 import './styles.css'
 
 function Layout() {
   const { email, token } = useLoaderData<typeof loadWorkspace>()
   const { pathname } = useLocation()
+  const navigation = useNavigation()
+  const signingOut = navigation.state !== 'idle' && navigation.formAction === '/logout'
   return <div className="app-shell">
     <a className="skip-link button" href="#workspace-content">Skip to content</a>
     <header className="app-header">
@@ -23,7 +26,9 @@ function Layout() {
       <Form className="session-controls" method="post" action="/logout">
         <input type="hidden" name="form_token" value={token} />
         <span className="session-email">{email}</span>
-        <button type="submit">Sign out</button>
+        <button type="submit" disabled={signingOut} aria-busy={signingOut}>
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
       </Form>
     </header>
     <nav className="app-nav" aria-label="Main navigation">
@@ -38,6 +43,7 @@ function Layout() {
       </Link>
     </nav>
     <main className="app-main" id="workspace-content" tabIndex={-1}><Outlet context={token} /></main>
+    <SuccessNotice />
   </div>
 }
 

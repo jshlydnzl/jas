@@ -3,6 +3,7 @@ import {
   type ActionFunctionArgs, type LoaderFunctionArgs,
 } from 'react-router'
 import { ApiError, apiRequest, json } from '../api'
+import { SuccessNotice, withVisiblePending } from '../feedback'
 
 type Session = {
   configured: boolean
@@ -51,7 +52,8 @@ async function formRequest(request: Request) {
 
 export async function startLogin({ request }: ActionFunctionArgs) {
   try {
-    const { authorization_url } = await json<{ authorization_url: string }>('/auth/login', await formRequest(request))
+    const init = await formRequest(request)
+    const { authorization_url } = await withVisiblePending(() => json<{ authorization_url: string }>('/auth/login', init))
     return redirectDocument(authorization_url)
   } catch (error) {
     return data(
@@ -62,14 +64,16 @@ export async function startLogin({ request }: ActionFunctionArgs) {
 }
 
 export async function signOut({ request }: ActionFunctionArgs) {
-  await apiRequest('/auth/logout', await formRequest(request))
-  return redirect('/login')
+  const init = await formRequest(request)
+  await withVisiblePending(() => apiRequest('/auth/logout', init))
+  return redirect('/login?notice=signed-out')
 }
 
 export function LoginPage() {
   const { session, message } = useLoaderData<typeof loadLogin>()
   const result = useActionData<typeof startLogin>()
-  const busy = useNavigation().state !== 'idle'
+  const navigation = useNavigation()
+  const busy = navigation.state !== 'idle' && navigation.formMethod?.toLowerCase() === 'post'
   return <main className="login-layout">
     <section className="login-cover" aria-label="About JAS">
       <div className="brand"><span className="brand-mark" aria-hidden="true">J</span> JAS</div>
@@ -88,12 +92,13 @@ export function LoginPage() {
         {(result?.error || message) && <p className="feedback" role="alert">{result?.error || message}</p>}
         <Form method="post">
           <input type="hidden" name="form_token" value={session.form_token} />
-          <button className="primary" type="submit" disabled={busy || !session.configured}>
+          <button className="primary" type="submit" disabled={busy || !session.configured} aria-busy={busy}>
             {busy ? 'Opening Google…' : 'Continue with Google'}
           </button>
         </Form>
         {!session.configured && <p className="setup-note">Google sign-in is not available yet. Contact the workspace owner.</p>}
       </div>
     </section>
+    <SuccessNotice />
   </main>
 }

@@ -86,7 +86,7 @@ class SignInTests(unittest.TestCase):
         self.assertEqual(query["redirect_uri"], [DEFAULT_REDIRECT])
         self.assertNotIn("access_type", query)
         response = self.finish(query)
-        self.assertEqual(response.headers["location"], "/")
+        self.assertEqual(response.headers["location"], "/?notice=signed-in")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertIn(SESSION_COOKIE, response.cookies)
         self.assertIn("SameSite=lax", response.headers["Set-Cookie"])
