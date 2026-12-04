@@ -86,7 +86,7 @@ export function LoginPage() {
             {busy ? 'Opening Google…' : 'Continue with Google'}
           </button>
         </Form>
-        {!session.configured && <p className="setup-note">Google sign-in needs one-time setup. See “Set up Google sign-in” in the README.</p>}
+        {!session.configured && <p className="setup-note">Google sign-in is not available yet. Contact the workspace owner.</p>}
       </div>
     </section>
   </main>
